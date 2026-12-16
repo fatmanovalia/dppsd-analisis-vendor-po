@@ -1,0 +1,8 @@
+# Data mentah dan berkas rahasia: jangan pernah di-push
+*.xlsx
+!data/dbraw_anonim.xlsx
+*RAHASIA*
+out/
+__pycache__/
+.ipynb_checkpoints/
+.env

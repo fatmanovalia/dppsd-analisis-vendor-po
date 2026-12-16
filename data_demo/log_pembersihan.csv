@@ -1,0 +1,20 @@
+aturan,baris_terdampak,keterangan
+Lead Time by Stock Move: teks rumus jadi kosong,1,kolom pembanding saja
+Lead time by Invoice: teks rumus jadi kosong,0,kolom pembanding saja
+Lama di Gudang: teks rumus jadi kosong,0,kolom pembanding saja
+urutan terbalik: tgl_po_im4 -> tgl_po_confirmation,1784,"ditandai, tidak dibuang"
+urutan terbalik: tgl_po_confirmation -> tgl_stock_move_pertama,0,"ditandai, tidak dibuang"
+urutan terbalik: tgl_stock_move_pertama -> tgl_stock_move_terakhir,0,"ditandai, tidak dibuang"
+urutan terbalik: tgl_stock_move_terakhir -> tgl_invoice_tiba,938,"ditandai, tidak dibuang"
+lead_time_hari bernilai 0 (dianggap tidak tercatat),25,
+nama vendor: penulisan asli -> hasil normalisasi,7,339 penulisan jadi 332 nama
+durasi d_po_konfirmasi: dihitung,20628,dari tgl_po_im4 ke tgl_po_confirmation
+durasi d_konfirmasi_move1: dihitung,22410,dari tgl_po_confirmation ke tgl_stock_move_pertama
+durasi d_move1_move2: dihitung,28793,dari tgl_stock_move_pertama ke tgl_stock_move_terakhir
+durasi d_move2_invoice: dihitung,25934,dari tgl_stock_move_terakhir ke tgl_invoice_tiba
+durasi lt_po_barang: dihitung,28790,dari tgl_po_im4 ke tgl_stock_move_terakhir
+nilai ekstrem d_po_konfirmasi (> 128 hari),466,"ditandai, tidak dibuang"
+nilai ekstrem d_konfirmasi_move1 (> 337 hari),194,"ditandai, tidak dibuang"
+nilai ekstrem d_move1_move2 (> 0 hari),2098,"ditandai, tidak dibuang"
+nilai ekstrem d_move2_invoice (> 97 hari),3736,"ditandai, tidak dibuang"
+nilai ekstrem lt_po_barang (> 533 hari),170,"ditandai, tidak dibuang"

@@ -1,0 +1,32 @@
+,tipe,n_kosong,persen_kosong,n_unik
+No.,int64,0,0.0,84244
+kode_proyek,str,0,0.0,483
+nama_proyek,str,0,0.0,440
+no_po,str,0,0.0,11045
+produk,str,0,0.0,17227
+kategori_produk,str,0,0.0,214
+nama_vendor,str,0,0.0,339
+status_po,str,0,0.0,2
+qty_pesan,float64,0,0.0,1255
+qty_terima,float64,0,0.0,1279
+persen_terima,float64,0,0.0,68
+jml_pengiriman,int64,0,0.0,7
+mata_uang,str,0,0.0,7
+kurs,float64,51756,61.4,60
+harga_satuan,float64,0,0.0,15504
+total_nilai_po_line,float64,0,0.0,27582
+tgl_po_im4,datetime64[us],0,0.0,1801
+tgl_po_confirmation,datetime64[us],61832,73.4,482
+planning_date,datetime64[us],0,0.0,2489
+tgl_stock_move_pertama,datetime64[us],55451,65.8,382
+tgl_stock_move_terakhir,datetime64[us],55451,65.8,384
+tgl_invoice_tiba,datetime64[us],52147,61.9,464
+lead_time_hari,float64,63635,75.5,259
+lead_time_hari_tagihan_terakhir,float64,63635,75.5,259
+journal_entry,str,62163,73.8,4191
+debit,float64,51748,61.4,12529
+credit,float64,51748,61.4,1043
+amount_in_currency,float64,51748,61.4,12649
+Lama di Gudang,int64,0,0.0,74
+Lead time by Invoice,int64,0,0.0,431
+Lead Time by Stock Move,object,0,0.0,311
