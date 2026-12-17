@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import altair as alt
 import streamlit as st
 
 _BASE = Path(__file__).parent
@@ -45,6 +46,25 @@ def muat():
     log = pd.read_csv(OUT / 'log_pembersihan.csv')
     prof = pd.read_csv(OUT / 'profil_kolom.csv', index_col=0)
     return po, sla, seg, log, prof
+
+
+def batang(data, kategori, nilai, seri=None, urut=None, tinggi=None, maks=None):
+    """Diagram batang horizontal. Bila ada beberapa seri, batang saling menimpa (bukan ditumpuk)."""
+    d = data.reset_index(drop=True)
+    sumbu_x = alt.X(nilai + ':Q', stack=None, title=None, scale=alt.Scale(domain=[0, maks]) if maks else alt.Scale(zero=True))
+    pilihan = dict(
+        y=alt.Y(kategori + ':N', sort=urut, title=None, axis=alt.Axis(labelLimit=320)),
+        x=sumbu_x,
+    )
+    if seri:
+        pilihan['color'] = alt.Color(seri + ':N', title=None, sort=None)
+        pilihan['tooltip'] = [kategori, seri, nilai]
+    else:
+        pilihan['tooltip'] = [kategori, nilai]
+    grafik = (alt.Chart(d).mark_bar() if seri else alt.Chart(d).mark_bar(color='#0068c9')).encode(**pilihan)
+    if tinggi:
+        grafik = grafik.properties(height=tinggi)
+    st.altair_chart(grafik, use_container_width=True)
 
 
 def fmt(x, d=1):
@@ -115,10 +135,16 @@ if halaman == 'Ringkasan':
         st.subheader('Median lead time per kelompok barang dan SLA P75 (hari)')
         k = df.groupby('kelompok')['lt'].median().rename('Median lead time')
         k = pd.concat([k, sla.set_index('kelompok')['P75'].rename('SLA P75')], axis=1).dropna(subset=['Median lead time'])
-        st.bar_chart(k.sort_values('Median lead time', ascending=False))
+        k = k.sort_values('Median lead time', ascending=False)
+        pj = k.reset_index().rename(columns={k.index.name or 'index': 'Kelompok'})
+        pj = pj.melt(id_vars='Kelompok', var_name='Ukuran', value_name='Hari').dropna()
+        pj = pj.sort_values(['Ukuran'], ascending=True, key=lambda c: c.map({'SLA P75': 0, 'Median lead time': 1}))
+        batang(pj, 'Kelompok', 'Hari', seri='Ukuran', urut=k.index.tolist(), tinggi=380)
     with kanan:
         st.subheader('Jumlah PO per tahun pembuatan')
-        st.bar_chart(df.groupby('tahun').size().rename('Jumlah PO'))
+        th = df.groupby('tahun').size().rename('Jumlah PO').reset_index()
+        th['tahun'] = th['tahun'].astype(str)
+        batang(th, 'tahun', 'Jumlah PO', urut=th['tahun'].tolist(), tinggi=380)
     st.caption('Hanya PO yang barangnya sudah tiba yang dihitung. PO yang belum selesai belum masuk.')
 
 # ---------------- 2. Ranking vendor ----------------
@@ -134,9 +160,11 @@ elif halaman == 'Ranking vendor':
             st.dataframe(tabel.round(1), hide_index=True, use_container_width=True, height=470)
         with kanan:
             st.subheader('10 vendor teratas')
-            st.bar_chart(dinilai.head(10)['skor'])
+            ta = dinilai.head(10).reset_index()[['vendor', 'skor']]
+            batang(ta, 'vendor', 'skor', urut=ta['vendor'].tolist(), maks=100)
             st.subheader('10 vendor terbawah')
-            st.bar_chart(dinilai.tail(10)['skor'])
+            tb = dinilai.tail(10).reset_index()[['vendor', 'skor']]
+            batang(tb, 'vendor', 'skor', urut=tb['vendor'].tolist(), maks=100)
         st.caption(f"Bobot AHP: indeks lead time {BOBOT['idx_lt']}, indeks P90 {BOBOT['idx_p90']}, kepatuhan SLA {BOBOT['patuh']}, "
                    f"keterlambatan terhadap P75 {BOBOT['telat']} (CR {CR}). Skor memakai min-max di antara vendor yang ditampilkan.")
 
@@ -145,7 +173,10 @@ elif halaman == 'Bottleneck proses':
     st.subheader('Median durasi per segmen proses (hari)')
     s = seg.copy()
     s.index = [NAMA_SEGMEN.get(i, i) for i in s.index]
-    st.bar_chart(s.drop(index=NAMA_SEGMEN['lt_po_barang'])[['median', 'P90']])
+    sg = s.drop(index=NAMA_SEGMEN['lt_po_barang'])[['P90', 'median']].rename(columns={'median': 'Median'})
+    sg = sg.reset_index().rename(columns={'index': 'Segmen'})
+    sg = sg.melt(id_vars='Segmen', var_name='Ukuran', value_name='Hari')
+    batang(sg, 'Segmen', 'Hari', seri='Ukuran', urut=list(dict.fromkeys(sg['Segmen'])), tinggi=300)
     st.dataframe(s.rename(columns={'n': 'Baris', 'median': 'Median'}), use_container_width=True)
     st.caption('Halaman ini memakai seluruh baris yang punya kedua tanggal dan tidak terpengaruh filter.')
 
@@ -169,7 +200,10 @@ elif halaman == 'Detail vendor':
             batas = [-1, 15, 30, 45, 60, 90, 120, 180, 270, np.inf]
             label = ['0-15', '16-30', '31-45', '46-60', '61-90', '91-120', '121-180', '181-270', '>270']
             cnt = pd.cut(a['lt'], bins=batas, labels=label).value_counts().reindex(label).fillna(0)
-            st.bar_chart(cnt)
+            ct = cnt.rename('Jumlah PO').reset_index()
+            ct.columns = ['Rentang', 'Jumlah PO']
+            ct['Rentang'] = ct['Rentang'].astype(str)
+            batang(ct, 'Rentang', 'Jumlah PO', urut=label, tinggi=380)
         with kanan:
             st.subheader('Ringkasan')
             if vendor in dinilai.index:
@@ -192,7 +226,8 @@ else:
     st.subheader('Kelengkapan kolom tanggal (% baris terisi)')
     tgl = prof[prof.index.str.contains('tgl_|planning_date')].copy()
     tgl['Terisi (%)'] = (100 - tgl['persen_kosong']).round(1)
-    st.bar_chart(tgl['Terisi (%)'])
+    tg = tgl['Terisi (%)'].rename_axis('Kolom').reset_index()
+    batang(tg, 'Kolom', 'Terisi (%)', urut=tg['Kolom'].tolist(), maks=100, tinggi=300)
     st.subheader('Rekap pembersihan dan flag')
     st.dataframe(log.rename(columns={'aturan': 'Aturan', 'baris_terdampak': 'Baris terdampak', 'keterangan': 'Keterangan'}),
                  hide_index=True, use_container_width=True)
